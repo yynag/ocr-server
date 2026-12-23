@@ -27,4 +27,4 @@
 | macOS OCR 节点 | `python3 app_mac.py`（在 `mac/` 目录） | HTTP `8000` |
 | 公网中转站 | `gateway/ocr-gateway` | HTTP / WS `8080` |
 
-本机直连节点时 `POST /ocr` 不需要 Token；经中转站调用须在 `Authorization` 头或 `?token=` 中提供 `OCR_API_TOKEN`。
+Windows / macOS 节点本机直连 `POST /ocr` 不需要 Token；Docker 节点（`docker-linux/`）与中转站均须在 `Authorization` 头或 `?token=` 中提供 `OCR_API_TOKEN`。

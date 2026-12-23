@@ -2,8 +2,9 @@
 """Docker（Linux）OCR 节点 HTTP 服务。
 
 接口与 Windows 节点一致：
-- GET  /healthz -> {"status":"ok"}（就绪）/ 503
+- GET  /healthz -> {"status":"ok"}（就绪）/ 503（免鉴权）
 - POST /ocr     -> Body 为图片 Base64（text/plain），返回识别文本
+                   须在 Authorization 头（原始值，无 Bearer 前缀）或 ?token= 提供 OCR_API_TOKEN
 
 若设置 OCR_GATEWAY_HOST，则同时作为节点反向连接公网中转站 WebSocket。
 """
@@ -12,18 +13,22 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hmac
 import json
 import logging
 import os
 import re
+import sys
 import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from mmmojo_client import WxOcrClient
 
 PORT = int(os.getenv("PORT", "8001"))
+OCR_API_TOKEN = os.getenv("OCR_API_TOKEN", "").strip()
 GATEWAY_HOST = os.getenv("OCR_GATEWAY_HOST", "").strip()
 GATEWAY_PORT = int(os.getenv("OCR_GATEWAY_PORT", "8080"))
 
@@ -111,7 +116,7 @@ def recognize(payload: str) -> tuple[int, str]:
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "ocr-server-docker"
+    server_version = "ocr-server"
 
     def log_message(self, fmt, *args):
         logger.info("%s - %s", self.address_string(), fmt % args)
@@ -144,9 +149,21 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             length = 0
         raw = self.rfile.read(length) if length > 0 else b""
+        if not self._authorized():
+            self._send(401, "unauthorized", "text/plain; charset=utf-8")
+            return
         payload = raw.decode("utf-8", "replace")
         status, text = recognize(payload)
         self._send(status, text, "text/plain; charset=utf-8")
+
+    def _authorized(self) -> bool:
+        provided = ""
+        q = parse_qs(urlsplit(self.path).query)
+        if q.get("token"):
+            provided = q["token"][0].strip()
+        if not provided:
+            provided = (self.headers.get("Authorization") or "").strip()
+        return bool(provided) and hmac.compare_digest(provided, OCR_API_TOKEN)
 
 
 # ---- 中转站 WebSocket 客户端 -------------------------------------------------
@@ -230,6 +247,10 @@ def main() -> None:
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+
+    if not OCR_API_TOKEN:
+        logger.error("必须设置环境变量 OCR_API_TOKEN，否则拒绝启动")
+        sys.exit(1)
 
     logger.info("正在启动 wxocr 客户端...")
     _client = WxOcrClient()
