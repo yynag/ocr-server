@@ -1,0 +1,51 @@
+# =============================================================================
+# Windows OCR 节点配置
+# -----------------------------------------------------------------------------
+# 用法：复制本文件为同目录下的 config.yaml，再按本机修改。
+# 更新 app_wx.py 时不要覆盖已经填好的 config.yaml。
+# Windows 路径请用单引号包起来，例如 'C:\Users\...'，不要写 Python 的 r"..."。
+# =============================================================================
+
+# 微信 OCR DLL 的绝对路径（wxocr.dll）。
+# 需先在本机微信中对图片使用一次「提取文字」，插件才会下载到 AppData。
+# 资源管理器地址栏可打开：%APPDATA%\Tencent\xwechat\XPlugin\Plugins\WeChatOcr
+wxocr_exe: 'C:\Users\Administrator\AppData\Roaming\Tencent\xwechat\XPlugin\Plugins\WeChatOcr\8082\extracted\wxocr.dll'
+
+# 微信安装目录，该目录内应有 WeChat.exe（注意带版本号的那一层）。
+wechat_dir: 'C:\Program Files\Tencent\Weixin\4.1.9.30'
+
+# 本机 HTTP 服务监听端口。局域网访问时需在防火墙放行。
+port: 8001
+
+# 日志级别：DEBUG / INFO / WARNING / ERROR
+log_level: INFO
+
+# OCR 实例按需创建；Uvicorn 固定使用一个工作进程。
+wxocr_max_instances: 100
+wxocr_idle_timeout_s: 300
+
+# 公网中转站地址。留空则只提供本机 HTTP，不连接网关。
+# 接入时填写中转站公网 IP，例如 "203.0.113.10"。
+# 也可用环境变量 OCR_GATEWAY_HOST 临时覆盖。
+gateway_host: ""
+
+# 中转站端口，必须与网关启动时的 PORT 一致。
+# 也可用环境变量 OCR_GATEWAY_PORT 临时覆盖。
+gateway_port: 8080
+
+# -----------------------------------------------------------------------------
+# 以下为高级参数，一般保持默认即可。
+# -----------------------------------------------------------------------------
+
+# 单个 DLL 实例初始化的最长等待秒数。
+worker_startup_timeout_s: 30.0
+
+# 微信 DLL 要求传入本地图片路径，识别后需删除临时文件。
+# Windows 上文件可能被杀毒软件短暂锁定，删除失败时的重试次数。
+temp_delete_retries: 10
+
+# 临时文件删除重试间隔（秒）。
+temp_delete_retry_delay_s: 0.2
+
+# 单次 OCR 耗时超过该阈值（毫秒）时打印慢请求警告，便于排查机器性能。
+slow_request_threshold_ms: 10000.0

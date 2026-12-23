@@ -1,0 +1,13 @@
+services:
+  ocr:
+    build: .
+    image: ocr-server-docker:latest
+    container_name: ocr-server-docker
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: "8001"
+      # 接入中转站时填写其公网 IP；留空则仅提供本机 HTTP
+      OCR_GATEWAY_HOST: ""
+      OCR_GATEWAY_PORT: "8080"
+    restart: unless-stopped

@@ -1,0 +1,13 @@
+env/
+.venv/
+.pycache
+wechat
+__pycache__
+*.zip
+*.egg-info/
+.ruff_cache/
+.DS_Store
+gateway/ocr-gateway
+gateway/ocr-gateway.exe
+config.yaml
+.agent
