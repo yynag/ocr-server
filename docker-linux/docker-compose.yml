@@ -4,7 +4,7 @@ services:
     image: ocr-server:latest
     container_name: ocr-server
     ports:
-      - "8001:8001"
+      - "${OCR_HOST_PORT:-8001}:8001"
     environment:
       PORT: "8001"
       # 必填：/ocr 的调用 Token（可在同目录 .env 文件中定义）
